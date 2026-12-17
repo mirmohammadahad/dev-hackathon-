@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Emergency SOS | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head"><h1>🚨 Smart Emergency SOS</h1></div>
+  <div class="two-col">
+    <div class="panel sos-wrap">
+      <h2>জরুরি অবস্থা?</h2>
+      <div class="field" style="max-width:320px;margin:0 auto 20px">
+        <label>জরুরি অবস্থার ধরন</label>
+        <select id="etype">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select>
+      </div>
+      <button class="sos-btn" id="sos-btn">SOS</button>
+      <p id="status" class="muted" style="margin-top:16px"></p>
+      <div id="result" style="text-align:left"></div>
+      <p style="margin-top:16px"><a class="btn btn-danger" href="tel:999">📞 Call 999</a></p>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>জরুরি যোগাযোগ</h2>
+        <form method="post" action="{% url 'sos-add-contact' %}" class="toolbar" style="margin-bottom:12px">
+          {% csrf_token %}
+          <input name="name" placeholder="নাম" required style="min-width:120px">
+          <input name="phone" placeholder="01XXXXXXXXX" required style="min-width:120px">
+          <input name="relation" placeholder="সম্পর্ক" style="min-width:100px">
+          <button class="btn btn-sm">Add</button>
+        </form>
+        {% if contacts %}
+        <table class="tbl">
+          {% for c in contacts %}
+          <tr>
+            <td><b>{{ c.name }}</b> <span class="muted">{{ c.relation }}</span><br>{{ c.phone }}</td>
+            <td><form method="post" action="{% url 'sos-delete-contact' c.id %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Delete</button></form></td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% else %}
+          <p class="muted">কমপক্ষে একজন জরুরি কন্টাক্ট যোগ করুন।</p>
+        {% endif %}
+      </div>
+      <div class="panel">
+        <h3>সাম্প্রতিক SOS</h3>
+        {% for a in alerts %}
+          <p class="muted" style="margin:4px 0">{{ a.created_at|date:"d M, h:i A" }}: {{ a.emergency_type }}</p>
+        {% empty %}
+          <p class="muted">কোনো SOS পাঠানো হয়নি।</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const csrf = "{{ csrf_token }}";
+const btn = document.getElementById("sos-btn");
+const statusEl = document.getElementById("status");
+const result = document.getElementById("result");
+
+btn.addEventListener("click", () => {
+  btn.disabled = true;
+  statusEl.textContent = "আপনার লোকেশন নেওয়া হচ্ছে...";
+  if (!navigator.geolocation) { send(null, null); return; }
+  navigator.geolocation.getCurrentPosition(
+    p => send(p.coords.latitude, p.coords.longitude),
+    () => send(null, null),
+    { timeout: 8000, enableHighAccuracy: true }
+  );
+});
+
+async function send(lat, lng) {
+  statusEl.textContent = "SOS তৈরি হচ্ছে, AI প্রাথমিক চিকিৎসার ধাপ লিখছে...";
+  try {
+    const res = await fetch("{% url 'sos-alert' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+      body: JSON.stringify({ lat: lat, lng: lng, type: document.getElementById("etype").value })
+    });
+    const d = await res.json();
+    show(d);
+    statusEl.textContent = lat === null ? "লোকেশন পাওয়া যায়নি, তবে SOS রেকর্ড হয়েছে।" : "SOS রেডি! নিচের বাটন দিয়ে বার্তা পাঠান।";
+  } catch (e) {
+    statusEl.textContent = "Network error। সরাসরি 999 এ কল করুন।";
+  }
+  btn.disabled = false;
+}
+
+function link(text, href, cls) {
+  const a = document.createElement("a");
+  a.textContent = text; a.href = href; a.className = cls; a.target = "_blank";
+  a.style.margin = "4px 6px 4px 0";
+  return a;
+}
+
+function show(d) {
+  result.innerHTML = "";
+  const box = document.createElement("div");
+  box.className = "panel";
+  box.style.background = "#fef2f2";
+
+  const h = document.createElement("h3");
+  h.textContent = "প্রাথমিক নির্দেশনা (AI)";
+  box.appendChild(h);
+  const g = document.createElement("div");
+  g.className = "result-box";
+  g.textContent = d.guide;
+  box.appendChild(g);
+
+  const h2 = document.createElement("h3");
+  h2.textContent = "জরুরি কন্টাক্টকে জানান";
+  h2.style.marginTop = "16px";
+  box.appendChild(h2);
+
+  if (d.map_link) box.appendChild(link("📍 আমার লোকেশন (Map)", d.map_link, "btn btn-sm btn-outline"));
+  if (d.contacts.length === 0) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "কোনো কন্টাক্ট যোগ করা নেই।";
+    box.appendChild(p);
+  }
+  d.contacts.forEach(c => {
+    const row = document.createElement("div");
+    row.appendChild(document.createTextNode(c.name + ": "));
+    row.appendChild(link("SMS", c.sms, "btn btn-sm"));
+    row.appendChild(link("WhatsApp", c.whatsapp, "btn btn-sm btn-outline"));
+    box.appendChild(row);
+  });
+  result.appendChild(box);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | MedCare AI{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dash-head">
+    <h1>স্বাগতম, {{ user.first_name|default:user.username }}! <span class="role-tag">{{ role|title }}</span></h1>
+    <p style="color:#64748b">আপনি কী করতে চান?</p>
+  </div>
+
+  {% if upcoming %}
+  <div class="panel" style="background:#f0fdfa">
+    <h3>📅 আসন্ন অ্যাপয়েন্টমেন্ট</h3>
+    {% for a in upcoming %}
+      <p style="margin:4px 0"><b>{{ a.doctor.name }}</b> • {{ a.date }} {{ a.time|time:"h:i A" }} • <span class="pill status-{{ a.status }}">{{ a.get_status_display }}</span></p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="grid" style="padding-bottom:40px">
+    {% for f in features %}
+      <a class="card" href="{{ f.url }}">
+        <div class="icon">{{ f.icon }}</div>
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.desc }}</p>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

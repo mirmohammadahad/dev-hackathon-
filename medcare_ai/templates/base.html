@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MedCare AI{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a href="{% url 'home' %}" class="logo">🩺 MedCare AI</a>
+      <div class="nav-links">
+        <a href="{% url 'doctor-list' %}">Doctors</a>
+        <a href="{% url 'nearby-home' %}">Nearby</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}">Dashboard</a>
+          <a href="{% url 'appointment-list' %}">Appointments</a>
+          <a href="/assistant/">AI Assistant</a>
+          <a href="{% url 'sos-home' %}" class="btn btn-danger btn-sm">SOS</a>
+          <span>Hi, {{ user.first_name|default:user.username }}</span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-link">Logout</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Login</a>
+          <a href="{% url 'register' %}" class="btn">Get Started</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  {% block content %}{% endblock %}
+
+  <footer>
+    <div class="container">© 2026 MedCare AI. AI gives general information only, not a substitute for a doctor.</div>
+  </footer>
+</body>
+</html>

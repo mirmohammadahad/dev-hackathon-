@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Nearby Healthcare | MedCare AI{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head"><h1>🏥 Nearby Healthcare Services</h1></div>
+  <div class="toolbar">
+    <select id="kind">
+      <option value="all">সব (Hospital, Clinic, Pharmacy)</option>
+      <option value="hospital">Hospital</option>
+      <option value="clinic">Clinic</option>
+      <option value="pharmacy">Pharmacy</option>
+    </select>
+    <button class="btn" id="locate">📍 আমার কাছাকাছি খুঁজুন</button>
+    <span id="status" class="muted" style="align-self:center"></span>
+  </div>
+  <div class="two-col" style="grid-template-columns:2fr 1fr">
+    <div id="map"></div>
+    <div class="panel place-list" id="list"><p class="muted">লোড হচ্ছে...</p></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const DEFAULT = [23.8103, 90.4125];
+let pos = DEFAULT;
+const map = L.map("map").setView(pos, 14);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "© OpenStreetMap contributors"
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const statusEl = document.getElementById("status");
+const listEl = document.getElementById("list");
+
+function dist(a, b, c, d) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (c - a) * rad, dLon = (d - b) * rad;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function popupEl(p) {
+  const d = document.createElement("div");
+  const b = document.createElement("b");
+  b.textContent = p.name;
+  d.appendChild(b);
+  d.appendChild(document.createElement("br"));
+  d.appendChild(document.createTextNode(p.type + " • " + p.dist.toFixed(1) + " km"));
+  return d;
+}
+
+async function load() {
+  const kind = document.getElementById("kind").value;
+  const filter = kind === "all" ? "hospital|clinic|pharmacy" : kind;
+  const q = `[out:json][timeout:25];(node["amenity"~"^(${filter})$"](around:3000,${pos[0]},${pos[1]});way["amenity"~"^(${filter})$"](around:3000,${pos[0]},${pos[1]}););out center 60;`;
+  statusEl.textContent = "খোঁজা হচ্ছে...";
+  layer.clearLayers();
+  listEl.innerHTML = "";
+  L.circleMarker(pos, { radius: 9, color: "#2563eb", fillOpacity: .8 }).addTo(layer).bindPopup("আপনি এখানে");
+  try {
+    const res = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "data=" + encodeURIComponent(q)
+    });
+    const data = await res.json();
+    const places = data.elements.map(e => {
+      const lat = e.lat || (e.center && e.center.lat), lon = e.lon || (e.center && e.center.lon);
+      return { name: (e.tags && (e.tags.name || e.tags["name:en"])) || "Unnamed", type: (e.tags && e.tags.amenity) || "", lat: lat, lon: lon,
+               dist: dist(pos[0], pos[1], lat, lon) };
+    }).filter(p => p.lat && p.lon).sort((a, b) => a.dist - b.dist);
+
+    places.forEach(p => {
+      const m = L.marker([p.lat, p.lon]).addTo(layer).bindPopup(popupEl(p));
+      const row = document.createElement("div");
+      row.className = "place";
+      const t = document.createElement("b"); t.textContent = p.name;
+      const s = document.createElement("div"); s.className = "muted"; s.textContent = p.type + " • " + p.dist.toFixed(1) + " km";
+      row.appendChild(t); row.appendChild(s);
+      row.addEventListener("click", () => { map.setView([p.lat, p.lon], 17); m.openPopup(); });
+      listEl.appendChild(row);
+    });
+    statusEl.textContent = places.length + " টি জায়গা পাওয়া গেছে";
+    if (!places.length) listEl.innerHTML = "<p class='muted'>৩ কি.মি. এর মধ্যে কিছু পাওয়া যায়নি।</p>";
+  } catch (e) {
+    statusEl.textContent = "ডাটা আনতে সমস্যা হয়েছে, আবার চেষ্টা করুন।";
+  }
+}
+
+function locate() {
+  if (!navigator.geolocation) { load(); return; }
+  statusEl.textContent = "লোকেশন নেওয়া হচ্ছে...";
+  navigator.geolocation.getCurrentPosition(p => {
+    pos = [p.coords.latitude, p.coords.longitude];
+    map.setView(pos, 15);
+    load();
+  }, () => { statusEl.textContent = "লোকেশন পাওয়া যায়নি, ঢাকা দেখানো হচ্ছে।"; load(); }, { timeout: 8000 });
+}
+
+document.getElementById("locate").addEventListener("click", locate);
+document.getElementById("kind").addEventListener("change", load);
+locate();
+</script>
+{% endblock %}

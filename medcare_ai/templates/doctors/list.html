@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Find Doctors | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head"><h1>🔍 Find Doctors</h1></div>
+
+  <form method="get" class="toolbar">
+    <input name="q" value="{{ q }}" placeholder="ডাক্তার, হাসপাতাল বা বিশেষত্ব লিখুন...">
+    <select name="speciality">
+      <option value="">সব বিশেষত্ব</option>
+      {% for s in specialities %}<option value="{{ s }}" {% if s == spec %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit">Search</button>
+  </form>
+
+  <div class="grid">
+    {% for d in doctors %}
+    <div class="card">
+      <span class="pill">{{ d.speciality }}</span>
+      <h3>{{ d.name }}</h3>
+      <p>🏥 {{ d.hospital }}, {{ d.city }}</p>
+      <p>🎓 {{ d.experience_years }} years experience &nbsp; ⭐ {{ d.rating }}</p>
+      <p>🗓️ {{ d.available_days }}</p>
+      <p style="margin:8px 0"><span class="price">৳{{ d.fee }}</span> / visit</p>
+      <a class="btn btn-sm" href="{% url 'appointment-book' d.id %}">Book Appointment</a>
+    </div>
+    {% empty %}
+    <p class="muted">কোনো ডাক্তার পাওয়া যায়নি।</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

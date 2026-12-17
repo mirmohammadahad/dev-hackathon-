@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Medicine Reminders | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head">
+    <h1>⏰ ওষুধের রিমাইন্ডার</h1>
+    <a class="btn btn-outline" href="{% url 'pharmacy-shop' %}">← Pharmacy</a>
+  </div>
+  <div class="two-col">
+    <div class="panel">
+      <h2>নতুন রিমাইন্ডার</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button class="btn" type="submit">Add Reminder</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>আমার রিমাইন্ডার</h2>
+      <p class="help">এই পেজ খোলা থাকলে নির্ধারিত সময়ে নোটিফিকেশন বা অ্যালার্ট আসবে।</p>
+      {% if items %}
+      <table class="tbl">
+        {% for r in items %}
+        <tr>
+          <td><b>{{ r.medicine_name }}</b> {{ r.dose }}<br><span class="muted">{{ r.notes }}</span></td>
+          <td>{{ r.time|time:"h:i A" }}</td>
+          <td><form method="post" action="{% url 'pharmacy-reminder-delete' r.id %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Delete</button></form></td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted">কোনো রিমাইন্ডার নেই।</p>{% endif %}
+    </div>
+  </div>
+</div>
+{{ reminder_data|json_script:"reminder-data" }}
+<script>
+const reminders = JSON.parse(document.getElementById("reminder-data").textContent);
+if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+let lastFired = "";
+setInterval(() => {
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  if (hhmm === lastFired) return;
+  reminders.filter(r => r.time === hhmm).forEach(r => {
+    lastFired = hhmm;
+    const msg = "ওষুধ খাওয়ার সময়: " + r.name + " " + r.dose;
+    if ("Notification" in window && Notification.permission === "granted") new Notification("MedCare AI", { body: msg });
+    else alert(msg);
+  });
+}, 15000);
+</script>
+{% endblock %}

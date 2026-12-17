@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Cart | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head">
+    <h1>🛒 আমার কার্ট</h1>
+    <a class="btn btn-outline" href="{% url 'pharmacy-shop' %}">← Continue Shopping</a>
+  </div>
+  <div class="panel">
+    {% if items %}
+    <table class="tbl">
+      <tr><th>Medicine</th><th>Qty</th><th>Subtotal</th><th></th></tr>
+      {% for i in items %}
+      <tr>
+        <td>{{ i.med.name }}</td><td>{{ i.qty }}</td><td>৳{{ i.subtotal }}</td>
+        <td><form method="post" action="{% url 'pharmacy-remove' i.med.id %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Remove</button></form></td>
+      </tr>
+      {% endfor %}
+      <tr><td colspan="2"><b>Total</b></td><td colspan="2"><b>৳{{ total }}</b></td></tr>
+    </table>
+    <form method="post" action="{% url 'pharmacy-checkout' %}" style="margin-top:16px">
+      {% csrf_token %}
+      <div class="field"><label>ডেলিভারি ঠিকানা</label><textarea name="address" rows="2" required></textarea></div>
+      <button class="btn" type="submit">Place Order</button>
+    </form>
+    {% else %}
+      <p class="muted">কার্ট খালি।</p>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>সাম্প্রতিক অর্ডার</h2>
+    {% for o in orders %}
+      <p><b>#{{ o.id }}</b> • {{ o.created_at|date:"d M Y" }} • ৳{{ o.total }} • <span class="pill">{{ o.status }}</span></p>
+      <div class="muted" style="white-space:pre-line;margin-bottom:12px">{{ o.items }}</div>
+    {% empty %}
+      <p class="muted">কোনো অর্ডার নেই।</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

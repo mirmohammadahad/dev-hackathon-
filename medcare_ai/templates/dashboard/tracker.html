@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Health Tracker | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head"><h1>📊 Personal Health Tracker</h1></div>
+
+  <div class="grid" style="margin-bottom:20px">
+    {% for c in cards %}
+    <div class="card">
+      <h3>{{ c.label }}</h3>
+      {% if c.latest %}
+        <p style="font-size:28px;font-weight:700;color:#0f766e;margin:4px 0">{{ c.latest.display_value }} <span class="muted" style="font-size:14px">{{ c.unit }}</span></p>
+        <p>সর্বশেষ: {{ c.latest.recorded_at|date:"d M, h:i A" }}</p>
+      {% else %}
+        <p class="muted">এখনও কোনো ডাটা নেই</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <h2>নতুন রিডিং যোগ করুন</h2>
+    <form method="post" class="toolbar" id="mform">
+      {% csrf_token %}
+      <select name="metric" id="metric">
+        {% for k, l in choices %}<option value="{{ k }}">{{ l }}</option>{% endfor %}
+      </select>
+      <input name="value" id="value" type="number" step="any" placeholder="মান" required style="min-width:110px;flex:0">
+      <input name="value2" id="value2" type="number" step="any" placeholder="Diastolic" style="min-width:110px;flex:0">
+      <input name="note" placeholder="নোট (ঐচ্ছিক)">
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <p class="help" id="hint"></p>
+  </div>
+
+  <div class="two-col">
+    {% for c in cards %}
+    <div class="panel">
+      <h3>{{ c.label }} ({{ c.unit }})</h3>
+      <div class="chart-box"><canvas id="chart-{{ c.key }}"></canvas></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <h2>সাম্প্রতিক এন্ট্রি</h2>
+    <table class="tbl">
+      {% for e in entries %}
+      <tr>
+        <td>{{ e.get_metric_display }}</td>
+        <td><b>{{ e.display_value }}</b></td>
+        <td>{{ e.recorded_at|date:"d M Y, h:i A" }}</td>
+        <td>{{ e.note }}</td>
+        <td><form method="post" action="{% url 'tracker-delete' e.id %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Delete</button></form></td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">কোনো এন্ট্রি নেই।</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+{{ chart_data|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const data = JSON.parse(document.getElementById("chart-data").textContent);
+Object.keys(data).forEach(key => {
+  const d = data[key];
+  const canvas = document.getElementById("chart-" + key);
+  if (!d.values.length) {
+    canvas.parentElement.innerHTML = "<p class='muted'>ডাটা যোগ করলে গ্রাফ দেখাবে।</p>";
+    return;
+  }
+  const datasets = [{ label: key === "bp" ? "Systolic" : d.label, data: d.values, borderColor: "#0f766e", backgroundColor: "#0f766e", tension: .3 }];
+  if (key === "bp") datasets.push({ label: "Diastolic", data: d.values2, borderColor: "#dc2626", backgroundColor: "#dc2626", tension: .3 });
+  new Chart(canvas, { type: "line", data: { labels: d.labels, datasets: datasets }, options: { responsive: true, maintainAspectRatio: false } });
+});
+
+const hints = {
+  bp: "উদাহরণ: 120 (Systolic) এবং 80 (Diastolic)",
+  sugar: "উদাহরণ: 5.5 mmol/L",
+  weight: "উদাহরণ: 68 kg",
+  heart_rate: "উদাহরণ: 72 bpm"
+};
+const metric = document.getElementById("metric");
+const v2 = document.getElementById("value2");
+function sync() {
+  v2.style.display = metric.value === "bp" ? "" : "none";
+  document.getElementById("hint").textContent = hints[metric.value];
+}
+metric.addEventListener("change", sync);
+sync();
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}AI Report Explainer | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head"><h1>🧾 AI Medical Report Explainer</h1></div>
+  <div class="two-col">
+    <div class="panel">
+      <h2>রিপোর্ট আপলোড করুন</h2>
+      <p class="muted">রক্ত পরীক্ষা, প্রেসক্রিপশন, X-ray রিপোর্ট ইত্যাদির ছবি বা PDF দিন (সর্বোচ্চ ৫MB)।</p>
+      {% if error %}<ul class="errorlist"><li>{{ error }}</li></ul>{% endif %}
+      <form method="post" enctype="multipart/form-data" id="rform">
+        {% csrf_token %}
+        <div class="field"><label>Report file</label><input type="file" name="report" accept="image/*,.pdf" required></div>
+        <div class="field"><label>ভাষা</label>
+          <select name="language"><option value="Bangla">বাংলা</option><option value="English">English</option></select>
+        </div>
+        <div class="field"><label>কিছু জানতে চান? (ঐচ্ছিক)</label><textarea name="note" rows="2" placeholder="যেমন: আমার সুগার কি বেশি?"></textarea></div>
+        <button class="btn" type="submit" id="rbtn">Explain My Report</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>AI এর ব্যাখ্যা</h2>
+      {% if result %}
+        <div class="result-box">{{ result }}</div>
+      {% else %}
+        <p class="muted">রিপোর্ট আপলোড করলে এখানে সহজ ভাষায় ব্যাখ্যা দেখাবে।</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+document.getElementById("rform").addEventListener("submit", function () {
+  const b = document.getElementById("rbtn");
+  b.disabled = true;
+  b.textContent = "AI রিপোর্ট পড়ছে... একটু অপেক্ষা করুন";
+});
+</script>
+{% endblock %}

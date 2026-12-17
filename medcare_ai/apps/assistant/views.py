@@ -1,16 +1,21 @@
-﻿from django.shortcuts import render
-from rest_framework.views import APIView
-from rest_framework.response import Response
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from ai_engine.client import ask_claude
 
 
+@login_required
 def chat_page(request):
     return render(request, "assistant/chat.html")
 
 
 class ChatAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request):
         message = (request.data.get("message") or "").strip()
         history = request.data.get("history") or []

@@ -1,0 +1,20 @@
+﻿{% extends "base.html" %}
+{% block title %}Register | MedCare AI{% endblock %}
+{% block content %}
+<div class="auth-box">
+  <h2>Create Account</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn">Register</button>
+  </form>
+  <p class="auth-alt">আগে থেকেই account আছে? <a href="{% url 'login' %}">Login করুন</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Health Records | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head"><h1>🗂️ Digital Health Records</h1></div>
+  <div class="two-col">
+    <div class="panel">
+      <h2>নতুন রেকর্ড যোগ করুন</h2>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button class="btn" type="submit">Upload</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>আমার রেকর্ড ({{ records|length }})</h2>
+      {% if records %}
+      <table class="tbl">
+        <tr><th>Title</th><th>Type</th><th>Date</th><th></th></tr>
+        {% for r in records %}
+        <tr>
+          <td><a href="{{ r.file.url }}" target="_blank">{{ r.title }}</a>{% if r.notes %}<br><span class="muted">{{ r.notes }}</span>{% endif %}</td>
+          <td><span class="pill">{{ r.get_category_display }}</span></td>
+          <td>{{ r.record_date }}</td>
+          <td><form method="post" action="{% url 'record-delete' r.id %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Delete</button></form></td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+        <p class="muted">কোনো রেকর্ড নেই। বাম পাশ থেকে প্রথম রেকর্ড আপলোড করুন।</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

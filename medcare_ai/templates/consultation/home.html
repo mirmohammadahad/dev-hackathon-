@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Video Consultation | MedCare AI{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-head"><h1>🎥 Online Video Consultation</h1></div>
+
+  <div class="panel">
+    <p>প্রতিটি অ্যাপয়েন্টমেন্টের জন্য একটি আলাদা সুরক্ষিত ভিডিও রুম তৈরি হয়। "Join" চাপলে নতুন ট্যাবে ভিডিও কল খুলবে। ব্রাউজারে ক্যামেরা ও মাইক্রোফোনের অনুমতি দিতে হবে।</p>
+    <a class="btn btn-outline" target="_blank" href="{{ demo_room }}">▶ ডেমো ভিডিও রুম চালু করুন</a>
+  </div>
+
+  <div class="panel">
+    <h2>আপনার কল</h2>
+    {% if appts %}
+    <table class="tbl">
+      <tr><th>Doctor</th><th>Patient</th><th>Date & Time</th><th>Status</th><th></th></tr>
+      {% for a in appts %}
+      <tr>
+        <td>{{ a.doctor.name }}</td>
+        <td>{{ a.patient.first_name|default:a.patient.username }}</td>
+        <td>{{ a.date }} {{ a.time|time:"h:i A" }}</td>
+        <td><span class="pill status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+        <td><a class="btn btn-sm" target="_blank" href="{{ a.meeting_link }}">Join Call</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+      <p class="muted">কোনো সক্রিয় অ্যাপয়েন্টমেন্ট নেই। <a href="{% url 'doctor-list' %}">অ্যাপয়েন্টমেন্ট নিন</a>।</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

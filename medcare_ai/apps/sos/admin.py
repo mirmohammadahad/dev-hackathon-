@@ -1,3 +1,5 @@
 from django.contrib import admin
+from .models import SOSAlert, SOSContact
 
-# Register your models here.
+admin.site.register(SOSContact)
+admin.site.register(SOSAlert)

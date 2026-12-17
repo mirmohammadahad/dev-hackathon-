@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment | MedCare AI{% endblock %}
+{% block content %}
+<div class="auth-box" style="max-width:520px">
+  <h2>Book Appointment</h2>
+  <div class="panel" style="background:#f0fdfa">
+    <b>{{ doctor.name }}</b> <span class="pill">{{ doctor.speciality }}</span><br>
+    <span class="muted">{{ doctor.hospital }} • ৳{{ doctor.fee }} • {{ doctor.available_days }}</span>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button class="btn" type="submit">Confirm Booking</button>
+  </form>
+</div>
+{% endblock %}
