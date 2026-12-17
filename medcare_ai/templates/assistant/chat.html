@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedCare AI - Health Assistant</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#f1f5f9; margin:0; }
+  .wrap { max-width:720px; margin:0 auto; height:100vh; display:flex; flex-direction:column; }
+  header { background:#0f766e; color:#fff; padding:16px 20px; font-size:18px; font-weight:600; }
+  #chat { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:80%; padding:10px 14px; border-radius:14px; line-height:1.5; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:#0f766e; color:#fff; }
+  .bot { align-self:flex-start; background:#fff; color:#111; border:1px solid #e2e8f0; }
+  form { display:flex; gap:8px; padding:12px; background:#fff; border-top:1px solid #e2e8f0; }
+  input { flex:1; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:16px; }
+  button { padding:12px 20px; border:0; border-radius:10px; background:#0f766e; color:#fff; font-size:16px; cursor:pointer; }
+  button:disabled { opacity:.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>MedCare AI - Health Assistant</header>
+  <div id="chat">
+    <div class="msg bot">নমস্কার! আমি MedCare AI। আপনার স্বাস্থ্য নিয়ে কী জানতে চান?</div>
+  </div>
+  <form id="form">
+    <input id="input" placeholder="আপনার সমস্যা লিখুন..." autocomplete="off" required>
+    <button id="send">Send</button>
+  </form>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+let history = [];
+
+function addMsg(text, cls) {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  addMsg(text, "user");
+  input.value = "";
+  sendBtn.disabled = true;
+  const loading = addMsg("...", "bot");
+
+  try {
+    const res = await fetch("/assistant/api/chat/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, history: history })
+    });
+    const data = await res.json();
+    const reply = data.reply || ("Error: " + (data.error || "unknown"));
+    loading.textContent = reply;
+    if (data.reply) {
+      history.push({ role: "user", content: text });
+      history.push({ role: "assistant", content: reply });
+    }
+  } catch (err) {
+    loading.textContent = "Network error, আবার চেষ্টা করুন।";
+  }
+  sendBtn.disabled = false;
+  input.focus();
+});
+</script>
+</body>
+</html>
